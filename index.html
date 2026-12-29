@@ -11,33 +11,45 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#10141d;color:#f3f5fa;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
-main{max-width:650px;margin:auto;padding:30px 18px 60px}
+main{max-width:650px;margin:auto;padding:30px 16px 70px}
 h1{font-size:27px;margin:5px 0 25px}
-h1 span{color:#a7f36b}
-h2{font-size:19px;margin-top:28px}
+h1 span,.green{color:#a7f36b}
+h2{font-size:19px;margin:25px 0 12px}
 small,.muted{color:#929daf}
 .eyebrow{font-size:10px;letter-spacing:2px;color:#929daf;font-weight:bold}
-.card{background:#1b2230;border:1px solid #303949;border-radius:18px;padding:20px;margin-bottom:12px}
+.card,.task{background:#1b2230;border:1px solid #303949;border-radius:16px;padding:17px;margin-bottom:10px}
 .xp{font-size:38px;font-weight:bold}
-.green{color:#a7f36b}
 .track{height:8px;background:#333c4a;border-radius:20px;overflow:hidden;margin:16px 0 10px}
 .bar{height:100%;background:#a7f36b;border-radius:20px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.task{background:#1b2230;border:1px solid #303949;border-radius:14px;padding:15px;margin-bottom:9px}
-.task strong{font-size:14px}
-button{border:0;border-radius:10px;background:#a7f36b;color:#14200d;padding:11px 15px;font-weight:bold;cursor:pointer}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+button{border:0;border-radius:10px;background:#a7f36b;color:#14200d;padding:11px 14px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.3}
 .secondary{background:#343e4e;color:white}
-.timer{font-size:40px;font-weight:bold;font-variant-numeric:tabular-nums;margin:12px 0;color:#a7f36b}
-.filters{display:flex;gap:7px;overflow:auto;margin-bottom:15px}
-.filters button{white-space:nowrap;background:#252e3d;color:#abb5c5}
-.filters button.selected{background:#a7f36b;color:#14200d}
+.danger{background:#492e35;color:#ffb4b4}
+.timer{font-size:44px;font-weight:bold;font-variant-numeric:tabular-nums;margin:12px 0;color:#a7f36b}
+.tabs{display:flex;gap:6px;position:sticky;top:0;background:#10141d;padding:10px 0;z-index:5}
+.tabs button{flex:1;background:#252e3d;color:#abb5c5;font-size:12px;padding:12px 5px}
+.tabs button.selected{background:#a7f36b;color:#14200d}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stats .card{padding:14px}
+.stats .card{padding:13px}
 .stats strong{font-size:22px;display:block;margin-bottom:5px}
 .history{border-bottom:1px solid #303949;padding:12px 0}
 .history:last-child{border:0}
 footer{text-align:center;color:#657083;font-size:10px;letter-spacing:1px;margin-top:30px}
+input,select{width:100%;padding:12px;background:#10141d;color:white;border:1px solid #3c4656;border-radius:9px;font-size:16px}
+label{display:block;color:#aeb8c7;font-size:12px;margin:12px 0 6px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.actions button{font-size:11px;padding:9px 11px}
+.priority-high{color:#ffb56b}
+.priority-normal{color:#a7f36b}
+.priority-low{color:#929daf}
+.tag{display:inline-block;font-size:10px;background:#303949;padding:4px 7px;border-radius:6px;margin:5px 4px 0 0}
+dialog{background:#1b2230;color:white;border:1px solid #3c4656;border-radius:20px;width:calc(100% - 28px);max-width:480px;max-height:85vh;overflow:auto;padding:20px}
+dialog::backdrop{background:#000b}
+.empty{text-align:center;color:#929daf;padding:20px}
+.task.done{opacity:.6}
+.hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -55,159 +67,587 @@ footer{text-align:center;color:#657083;font-size:10px;letter-spacing:1px;margin-
 <small id="progress"></small>
 </div>
 
-<h2>Jouw focus</h2>
-<div class="card" id="active"></div>
+<div id="active" class="card"></div>
 
-<h2>Opdrachten</h2>
-<div class="filters" id="filters"></div>
-<div id="tasks"></div>
+<nav class="tabs">
+<button id="tab-today" onclick="showPage('today')">Vandaag</button>
+<button id="tab-tasks" onclick="showPage('tasks')">Taken</button>
+<button id="tab-stats" onclick="showPage('stats')">Statistieken</button>
+</nav>
 
-<h2>Statistieken</h2>
+<section id="page-today">
+<div class="row">
+<h2>Today's Operations</h2>
+<button onclick="editTask()">+ Taak</button>
+</div>
+<div class="card">
+<div class="row">
+<div><small>Geplande tijd</small><h2 id="plannedTime"></h2></div>
+<div><small>Beschikbare XP</small><h2 class="green" id="plannedXP"></h2></div>
+</div>
+<small id="dayProgress"></small>
+</div>
+<div id="todayTasks"></div>
+<h2>Afgerond vandaag</h2>
+<div id="todayDone"></div>
+</section>
+
+<section id="page-tasks" class="hidden">
+<div class="row">
+<h2>Alle opdrachten</h2>
+<button onclick="editTask()">+ Nieuwe taak</button>
+</div>
+<label>Filter op ruimte</label>
+<select id="categoryFilter" onchange="render()">
+<option value="Alles">Alle ruimtes</option>
+</select>
+<div id="allTasks" style="margin-top:12px"></div>
+</section>
+
+<section id="page-stats" class="hidden">
+<h2>Jouw prestaties</h2>
 <div class="stats">
 <div class="card"><strong id="completed">0</strong><small>Voltooid</small></div>
-<div class="card"><strong id="today">0</strong><small>Vandaag</small></div>
+<div class="card"><strong id="todayCount">0</strong><small>Vandaag</small></div>
 <div class="card"><strong id="time">0m</strong><small>Bestede tijd</small></div>
 </div>
-
 <h2>Geschiedenis</h2>
 <div class="card" id="history"></div>
-<footer>HOME OPERATIONS • EVERY TASK COUNTS</footer>
+<h2>Gegevens</h2>
+<div class="card">
+<p class="muted">Bewaar een kopie van je taken, XP en geschiedenis.</p>
+<button onclick="backup()">Maak back-up</button>
+<label>Back-up herstellen</label>
+<input type="file" accept=".json,application/json" onchange="restore(event)">
+</div>
+</section>
+
+<footer>HOME OPERATIONS • VERSION 1.1</footer>
 </main>
 
-<script>
-const tasks=[
-["k1","Aanrecht opruimen","Keuken",10,20],
-["k2","Vaatwasser inruimen","Keuken",5,15],
-["k3","Keuken schoonmaken","Keuken",20,35],
-["k4","Koelkast opruimen","Keuken",15,25],
-["w1","Woonkamer opruimen","Woonkamer",15,25],
-["w2","Stofzuigen","Woonkamer",15,25],
-["w3","Stof afnemen","Woonkamer",10,20],
-["w4","Dweilen","Woonkamer",15,25],
-["b1","Toilet schoonmaken","Badkamer",10,20],
-["b2","Badkamer schoonmaken","Badkamer",20,35],
-["s1","Bed opmaken","Slaapkamer",3,10],
-["s2","Beddengoed verschonen","Slaapkamer",10,20],
-["s3","Kleding opruimen","Slaapkamer",15,25],
-["h1","Hal opruimen","Hal",10,20],
-["h2","Hal stofzuigen","Hal",5,15],
-["o1","Berging opruimen","Berging",20,35],
-["a1","Was draaien","Algemeen",5,15],
-["a2","Was opvouwen","Algemeen",15,25],
-["a3","Prullenbakken legen","Algemeen",5,10]
-].map(([id,name,cat,min,xp])=>({id,name,cat,min,xp}));
+<dialog id="editor">
+<form id="taskForm">
+<h2 id="editorTitle">Nieuwe opdracht</h2>
+<input type="hidden" id="editId">
+<label>Naam opdracht</label>
+<input id="taskName" required maxlength="100" placeholder="Bijv. Keuken opruimen">
+<label>Ruimte</label>
+<select id="taskCategory">
+<option>Keuken</option>
+<option>Woonkamer</option>
+<option>Badkamer</option>
+<option>Slaapkamer</option>
+<option>Hal</option>
+<option>Berging</option>
+<option>Algemeen</option>
+<option>Was & kleding</option>
+<option>Overig</option>
+</select>
+<div class="formgrid">
+<div>
+<label>Richttijd (minuten)</label>
+<input id="taskMinutes" type="number" min="1" max="1440" required>
+</div>
+<div>
+<label>XP-beloning</label>
+<input id="taskXP" type="number" min="0" max="1000" required>
+</div>
+<div>
+<label>Herhaling</label>
+<select id="taskRepeat">
+<option value="once">Eenmalig</option>
+<option value="daily">Dagelijks</option>
+<option value="weekly">Wekelijks</option>
+<option value="monthly">Maandelijks</option>
+<option value="manual">Wanneer nodig</option>
+</select>
+</div>
+<div>
+<label>Prioriteit</label>
+<select id="taskPriority">
+<option value="high">Hoog</option>
+<option value="normal">Normaal</option>
+<option value="low">Laag</option>
+</select>
+</div>
+</div>
+<label>Deadline / eerstvolgende datum</label>
+<input id="taskDate" type="date">
+<div class="actions">
+<button type="submit">Opslaan</button>
+<button type="button" class="secondary" onclick="$('editor').close()">Annuleren</button>
+</div>
+</form>
+</dialog>
 
-const key="homeOperationsV1";
+<script>
+const KEY="homeOperationsV1";
+const $=id=>document.getElementById(id);
+
+function dateKey(value=new Date()){
+const d=new Date(value);
+return d.getFullYear()+"-"+
+String(d.getMonth()+1).padStart(2,"0")+"-"+
+String(d.getDate()).padStart(2,"0");
+}
+
+function addDays(value,n){
+const d=new Date(value+"T12:00:00");
+d.setDate(d.getDate()+n);
+return dateKey(d);
+}
+
+function nextDate(value,repeat){
+if(repeat==="daily")return addDays(value,1);
+if(repeat==="weekly")return addDays(value,7);
+if(repeat==="monthly"){
+const d=new Date(value+"T12:00:00");
+const day=d.getDate();
+d.setDate(1);
+d.setMonth(d.getMonth()+1);
+const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+d.setDate(Math.min(day,last));
+return dateKey(d);
+}
+return null;
+}
+
+function escapeHTML(value){
+return String(value??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+const initial=[
+["k1","Aanrecht opruimen","Keuken",10,20,"daily"],
+["k2","Vaatwasser inruimen","Keuken",5,15,"daily"],
+["k3","Keuken schoonmaken","Keuken",20,35,"weekly"],
+["k4","Koelkast opruimen","Keuken",15,25,"monthly"],
+["w1","Woonkamer opruimen","Woonkamer",15,25,"daily"],
+["w2","Stofzuigen","Woonkamer",15,25,"weekly"],
+["w3","Stof afnemen","Woonkamer",10,20,"weekly"],
+["w4","Dweilen","Woonkamer",15,25,"weekly"],
+["b1","Toilet schoonmaken","Badkamer",10,20,"weekly"],
+["b2","Badkamer schoonmaken","Badkamer",20,35,"weekly"],
+["s1","Bed opmaken","Slaapkamer",3,10,"daily"],
+["s2","Beddengoed verschonen","Slaapkamer",10,20,"weekly"],
+["s3","Kleding opruimen","Slaapkamer",15,25,"manual"],
+["h1","Hal opruimen","Hal",10,20,"weekly"],
+["h2","Hal stofzuigen","Hal",5,15,"weekly"],
+["o1","Berging opruimen","Berging",20,35,"monthly"],
+["a1","Was draaien","Algemeen",5,15,"manual"],
+["a2","Was opvouwen","Algemeen",15,25,"manual"],
+["a3","Prullenbakken legen","Algemeen",5,10,"weekly"]
+];
+
+function defaultTasks(){
+return initial.map(([id,name,cat,min,xp,repeat],i)=>({
+id,name,cat,min,xp,repeat,
+priority:"normal",
+due:repeat==="daily"?dateKey():null,
+order:i,
+archived:false
+}));
+}
+
 let state;
 try{
-state=JSON.parse(localStorage.getItem(key))||{active:null,history:[]};
+state=JSON.parse(localStorage.getItem(KEY))||{};
 }catch{
-state={active:null,history:[]};
+state={};
 }
 
-let filter="Alles";
-const $=id=>document.getElementById(id);
+state.history=Array.isArray(state.history)?state.history:[];
+state.active=state.active||null;
+state.tasks=Array.isArray(state.tasks)?state.tasks:defaultTasks();
+state.version=2;
+
+let page="today";
+let currentDay=dateKey();
+
 function save(){
-localStorage.setItem(key,JSON.stringify(state));
+try{
+localStorage.setItem(KEY,JSON.stringify(state));
+}catch{
+alert("Opslaan is mislukt. Controleer je beschikbare opslag.");
 }
+}
+
+function findTask(id){
+return state.tasks.find(t=>t.id===id);
+}
+
+function uid(){
+return "t"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+}
+
+function format(s){
+s=Math.max(0,Math.floor(s));
+const h=Math.floor(s/3600);
+const m=Math.floor(s%3600/60);
+const sec=s%60;
+return (h?h+":":"")+String(m).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+}
+
 function elapsed(){
 return state.active?Math.max(0,Math.floor((Date.now()-state.active.start)/1000)):0;
 }
-function format(s){
-return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+
+function repeatLabel(r){
+return {
+once:"Eenmalig",
+daily:"Dagelijks",
+weekly:"Wekelijks",
+monthly:"Maandelijks",
+manual:"Wanneer nodig"
+}[r]||"Eenmalig";
 }
+
+function priorityLabel(p){
+return {high:"Hoog",normal:"Normaal",low:"Laag"}[p]||"Normaal";
+}
+
+function isDue(t){
+return !t.archived&&t.due&&t.due<=dateKey();
+}
+
+function planned(){
+const ranks={high:0,normal:1,low:2};
+return state.tasks.filter(isDue).sort((a,b)=>
+(ranks[a.priority]??1)-(ranks[b.priority]??1)||
+a.order-b.order
+);
+}
+
+function showPage(p){
+page=p;
+render();
+}
+
 function start(id){
 if(state.active)return;
-state.active={id,start:Date.now()};
-save();render();
-}
-function finish(){
-if(!state.active)return;
-const t=tasks.find(t=>t.id===state.active.id);
-state.history.push({
-id:t.id,
+const t=findTask(id);
+if(!t||t.archived||!isDue(t))return;
+state.active={
+id,
+start:Date.now(),
+snapshot:{
 name:t.name,
 xp:t.xp,
-seconds:elapsed(),
-date:Date.now()
-});
-state.active=null;
-save();render();
+min:t.min
 }
+};
+save();
+render();
+}
+
+function finish(){
+if(!state.active)return;
+const a=state.active;
+const t=findTask(a.id);
+if(!t){
+alert("Deze taak bestaat niet meer.");
+return;
+}
+const oldDue=t.due;
+const newDue=nextDate(dateKey(),t.repeat);
+state.history.push({
+id:t.id,
+name:a.snapshot?.name||t.name,
+xp:a.snapshot?.xp??t.xp,
+seconds:elapsed(),
+date:Date.now(),
+previousDue:oldDue,
+nextDue:newDue
+});
+t.due=newDue;
+state.active=null;
+save();
+render();
+}
+
 function cancel(){
 if(!confirm("Taak stoppen zonder XP?"))return;
 state.active=null;
-save();render();
-}
-function undo(i){
-if(!confirm("Deze taak verwijderen en XP terugdraaien?"))return;
-state.history.splice(i,1);
-save();render();
-}
-function select(cat){
-filter=cat;
+save();
 render();
 }
+
+function undo(i){
+if(!confirm("Afronding ongedaan maken en XP terugdraaien?"))return;
+const h=state.history[i];
+if(!h)return;
+const t=findTask(h.id);
+const newer=state.history.slice(i+1).some(x=>x.id===h.id);
+if(t&&!newer&&!t.archived&&state.active?.id!==t.id){
+if("previousDue" in h&&t.due===h.nextDue){
+t.due=h.previousDue;
+}else if(!("previousDue" in h)){
+t.due=dateKey();
+}
+}
+state.history.splice(i,1);
+save();
+render();
+}
+
+function planToday(id){
+const t=findTask(id);
+if(!t||t.archived)return;
+t.due=dateKey();
+save();
+render();
+}
+
+function postpone(id){
+if(state.active?.id===id)return;
+const t=findTask(id);
+if(!t)return;
+t.due=addDays(dateKey(),1);
+save();
+render();
+}
+
+function skip(id){
+if(state.active?.id===id)return;
+const t=findTask(id);
+if(!t)return;
+if(!confirm("Deze opdracht overslaan? Je verliest geen XP."))return;
+t.due=nextDate(dateKey(),t.repeat);
+save();
+render();
+}
+
+function move(id,direction){
+const list=planned();
+const i=list.findIndex(t=>t.id===id);
+const j=i+direction;
+if(i<0||j<0||j>=list.length)return;
+if(list[i].priority!==list[j].priority){
+alert("Pas eerst de prioriteit aan om deze taken van volgorde te wisselen.");
+return;
+}
+const a=list[i],b=list[j];
+[a.order,b.order]=[b.order,a.order];
+save();
+render();
+}
+
+function editTask(id){
+const t=id?findTask(id):null;
+if(id&&!t)return;
+if(state.active?.id===id){
+alert("Rond eerst de actieve opdracht af.");
+return;
+}
+$("editorTitle").textContent=t?"Opdracht aanpassen":"Nieuwe opdracht";
+$("editId").value=t?.id||"";
+$("taskName").value=t?.name||"";
+$("taskCategory").value=t?.cat||"Algemeen";
+$("taskMinutes").value=t?.min||10;
+$("taskXP").value=t?.xp??20;
+$("taskRepeat").value=t?.repeat||"manual";
+$("taskPriority").value=t?.priority||"normal";
+$("taskDate").value=t?t.due||"":dateKey();
+$("editor").showModal();
+}
+
+$("taskForm").addEventListener("submit",e=>{
+e.preventDefault();
+const id=$("editId").value;
+const existing=findTask(id);
+const name=$("taskName").value.trim();
+if(!name)return;
+const task={
+id:id||uid(),
+name,
+cat:$("taskCategory").value,
+min:Number($("taskMinutes").value),
+xp:Number($("taskXP").value),
+repeat:$("taskRepeat").value,
+priority:$("taskPriority").value,
+due:$("taskDate").value||null,
+order:existing?.order??Math.max(-1,...state.tasks.map(t=>t.order))+1,
+archived:false
+};
+if(existing)Object.assign(existing,task);
+else state.tasks.push(task);
+save();
+$("editor").close();
+render();
+});
+
+function removeTask(id){
+if(state.active?.id===id){
+alert("Rond eerst de actieve taak af.");
+return;
+}
+if(!confirm("Opdracht verwijderen? Eerder verdiende XP blijft behouden."))return;
+const t=findTask(id);
+if(t){
+t.archived=true;
+t.due=null;
+}
+save();
+render();
+}
+
+function record(t){
+const h=state.history.filter(x=>x.id===t.id);
+return h.length?format(Math.min(...h.map(x=>x.seconds))):null;
+}
+
+function taskCard(t,todayMode){
+const id=t.id;
+const best=record(t);
+const overdue=t.due&&t.due<dateKey();
+const busy=state.active?.id===id;
+return `
+<div class="task">
+<div class="row">
+<div>
+<strong>${escapeHTML(t.name)}</strong><br>
+<small>${escapeHTML(t.cat)} · ${t.min} min · <span class="green">+${t.xp} XP</span></small>
+</div>
+${todayMode?`<button onclick="start('${id}')" ${state.active?"disabled":""}>${busy?"BEZIG":"START"}</button>`:""}
+</div>
+<span class="tag">${repeatLabel(t.repeat)}</span>
+<span class="tag priority-${t.priority}">${priorityLabel(t.priority)}</span>
+${t.due?`<span class="tag ${overdue?"priority-high":""}">${overdue?"Te laat: ":""}${escapeHTML(t.due)}</span>`:""}
+${best?`<p><small>Persoonlijk record: ${best}</small></p>`:""}
+<div class="actions">
+<button class="secondary" onclick="editTask('${id}')" ${busy?"disabled":""}>Bewerken</button>
+${todayMode?`
+<button class="secondary" onclick="postpone('${id}')" ${busy?"disabled":""}>Morgen</button>
+<button class="secondary" onclick="skip('${id}')" ${busy?"disabled":""}>Overslaan</button>
+<button class="secondary" onclick="move('${id}',-1)">↑</button>
+<button class="secondary" onclick="move('${id}',1)">↓</button>
+`:`
+<button onclick="planToday('${id}')" ${busy?"disabled":""}>Vandaag</button>
+<button class="danger" onclick="removeTask('${id}')" ${busy?"disabled":""}>Verwijderen</button>
+`}
+</div>
+</div>`;
+}
+
+function historyRow(h,i){
+return `
+<div class="history row">
+<div>
+<strong>${escapeHTML(h.name)}</strong><br>
+<small>${new Date(h.date).toLocaleDateString("nl-NL")} · ${format(h.seconds)}</small>
+</div>
+<div>
+<strong class="green">+${h.xp} XP</strong><br>
+<button class="secondary" style="font-size:10px;padding:6px" onclick="undo(${i})">Ongedaan</button>
+</div>
+</div>`;
+}
+
 function render(){
-const xp=state.history.reduce((a,t)=>a+t.xp,0);
+const xp=state.history.reduce((a,h)=>a+Number(h.xp||0),0);
 const level=Math.floor(xp/100)+1;
 $("xp").textContent=xp;
 $("level").textContent="LEVEL "+level;
 $("bar").style.width=(xp%100)+"%";
 $("progress").textContent=(xp%100)+" / 100 XP tot volgend level";
 
+["today","tasks","stats"].forEach(p=>{
+$("page-"+p).classList.toggle("hidden",page!==p);
+$("tab-"+p).classList.toggle("selected",page===p);
+});
+
 if(state.active){
-const t=tasks.find(t=>t.id===state.active.id);
+const t=findTask(state.active.id);
 $("active").innerHTML=`
-<div class="eyebrow green">TIMER LOOPT</div>
-<h3>${t.name}</h3>
+<div class="eyebrow green">ACTIEVE OPDRACHT</div>
+<h3>${escapeHTML(state.active.snapshot?.name||t?.name||"Opdracht")}</h3>
 <div class="timer" id="timer">${format(elapsed())}</div>
-<p class="muted">Richttijd: ${t.min} minuten</p>
 <div class="row">
 <button onclick="finish()">✓ Afronden</button>
 <button class="secondary" onclick="cancel()">Annuleren</button>
 </div>`;
 }else{
-$("active").innerHTML="<strong>Geen actieve taak</strong><p class='muted'>Kies één opdracht om te starten.</p>";
+$("active").innerHTML="<strong>Geen actieve opdracht</strong><p class='muted'>Kies één taak om te starten.</p>";
 }
 
-const cats=["Alles",...new Set(tasks.map(t=>t.cat))];
-$("filters").innerHTML=cats.map(c=>`
-<button class="${filter===c?"selected":""}" onclick="select('${c}')">${c}</button>`).join("");
+const list=planned();
+const done=state.history.map((h,i)=>({h,i})).filter(x=>dateKey(x.h.date)===dateKey());
 
-$("tasks").innerHTML=tasks.filter(t=>filter==="Alles"||t.cat===filter).map(t=>{
-const records=state.history.filter(h=>h.id===t.id);
-const best=records.length?Math.min(...records.map(h=>h.seconds)):null;
-return `<div class="task row">
-<div>
-<strong>${t.name}</strong><br>
-<small>${t.cat} · ${t.min} min · <span class="green">+${t.xp} XP</span></small>
-${best!==null?`<br><small>Record: ${format(best)}</small>`:""}
-</div>
-<button onclick="start('${t.id}')" ${state.active?"disabled":""}>START</button>
-</div>`;
-}).join("");
+$("plannedTime").textContent=list.reduce((a,t)=>a+t.min,0)+" min";
+$("plannedXP").textContent=list.reduce((a,t)=>a+t.xp,0)+" XP";
+$("dayProgress").textContent=done.length+" afgerond · "+list.length+" resterend";
+
+$("todayTasks").innerHTML=list.length?
+list.map(t=>taskCard(t,true)).join(""):
+"<div class='card empty'>Geen openstaande opdrachten vandaag. Voeg een taak toe via Taken.</div>";
+
+$("todayDone").innerHTML=done.length?
+"<div class='card'>"+done.reverse().map(x=>historyRow(x.h,x.i)).join("")+"</div>":
+"<div class='card empty'>Nog niets afgerond vandaag.</div>";
+
+const categories=["Alles",...new Set(state.tasks.filter(t=>!t.archived).map(t=>t.cat))];
+const selected=$("categoryFilter").value;
+$("categoryFilter").innerHTML=categories.map(c=>`<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("");
+$("categoryFilter").value=categories.includes(selected)?selected:"Alles";
+
+const cat=$("categoryFilter").value;
+$("allTasks").innerHTML=state.tasks.filter(t=>!t.archived&&(cat==="Alles"||t.cat===cat)).map(t=>taskCard(t,false)).join("")||"<div class='empty'>Geen opdrachten.</div>";
 
 $("completed").textContent=state.history.length;
-$("today").textContent=state.history.filter(h=>new Date(h.date).toDateString()===new Date().toDateString()).length;
+$("todayCount").textContent=done.length;
 const seconds=state.history.reduce((a,h)=>a+h.seconds,0);
 $("time").textContent=seconds>=3600?(seconds/3600).toFixed(1)+"u":Math.round(seconds/60)+"m";
 
-$("history").innerHTML=state.history.length?state.history.map((h,i)=>({h,i})).reverse().map(({h,i})=>`
-<div class="history row">
-<div>
-<strong>${h.name}</strong><br>
-<small>${new Date(h.date).toLocaleDateString("nl-NL")} · ${format(h.seconds)}</small>
-</div>
-<div>
-<strong class="green">+${h.xp} XP</strong><br>
-<small onclick="undo(${i})" style="cursor:pointer;text-decoration:underline">Ongedaan maken</small>
-</div>
-</div>`).join(""):"<small>Nog geen afgeronde opdrachten.</small>";
+$("history").innerHTML=state.history.length?
+state.history.map((h,i)=>({h,i})).reverse().map(x=>historyRow(x.h,x.i)).join(""):
+"<small>Nog geen afgeronde opdrachten.</small>";
 }
+
+function backup(){
+const blob=new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="home-operations-"+dateKey()+".json";
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+async function restore(event){
+const file=event.target.files[0];
+if(!file)return;
+try{
+const data=JSON.parse(await file.text());
+if(!Array.isArray(data.tasks)||!Array.isArray(data.history))throw Error();
+if(!data.tasks.every(t=>typeof t.id==="string"&&/^[a-zA-Z0-9_-]+$/.test(t.id)&&typeof t.name==="string"&&Number.isFinite(t.min)&&Number.isFinite(t.xp)))throw Error();
+if(!data.history.every(h=>typeof h.name==="string"&&Number.isFinite(h.seconds)&&Number.isFinite(h.xp)&&Number.isFinite(h.date)))throw Error();
+if(!confirm("Huidige voortgang vervangen door deze back-up?"))return;
+state=data;
+state.active=null;
+save();
+render();
+alert("Back-up hersteld.");
+}catch{
+alert("Dit is geen geldige Home Operations back-up.");
+}
+event.target.value="";
+}
+
 setInterval(()=>{
 if($("timer"))$("timer").textContent=format(elapsed());
+if(currentDay!==dateKey()){
+currentDay=dateKey();
+render();
+}
 },1000);
+
+document.addEventListener("visibilitychange",()=>{
+if(!document.hidden)render();
+});
+
+save();
 render();
 </script>
 </body>
