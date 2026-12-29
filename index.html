@@ -437,7 +437,7 @@ render();
 function editTask(id){
 const t=id?findTask(id):null;
 if(id&&!t)return;
-if(state.active?.id===id){
+if(state.active && state.active.id===id){
 alert("Rond eerst de actieve opdracht af.");
 return;
 }
