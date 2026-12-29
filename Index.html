@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#10141d">
+<title>Home Operations</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10141d;color:#f3f5fa;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:650px;margin:auto;padding:30px 18px 60px}
+h1{font-size:27px;margin:5px 0 25px}
+h1 span{color:#a7f36b}
+h2{font-size:19px;margin-top:28px}
+small,.muted{color:#929daf}
+.eyebrow{font-size:10px;letter-spacing:2px;color:#929daf;font-weight:bold}
+.card{background:#1b2230;border:1px solid #303949;border-radius:18px;padding:20px;margin-bottom:12px}
+.xp{font-size:38px;font-weight:bold}
+.green{color:#a7f36b}
+.track{height:8px;background:#333c4a;border-radius:20px;overflow:hidden;margin:16px 0 10px}
+.bar{height:100%;background:#a7f36b;border-radius:20px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.task{background:#1b2230;border:1px solid #303949;border-radius:14px;padding:15px;margin-bottom:9px}
+.task strong{font-size:14px}
+button{border:0;border-radius:10px;background:#a7f36b;color:#14200d;padding:11px 15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.3}
+.secondary{background:#343e4e;color:white}
+.timer{font-size:40px;font-weight:bold;font-variant-numeric:tabular-nums;margin:12px 0;color:#a7f36b}
+.filters{display:flex;gap:7px;overflow:auto;margin-bottom:15px}
+.filters button{white-space:nowrap;background:#252e3d;color:#abb5c5}
+.filters button.selected{background:#a7f36b;color:#14200d}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats .card{padding:14px}
+.stats strong{font-size:22px;display:block;margin-bottom:5px}
+.history{border-bottom:1px solid #303949;padding:12px 0}
+.history:last-child{border:0}
+footer{text-align:center;color:#657083;font-size:10px;letter-spacing:1px;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+<div class="eyebrow">PERSONAL HOME SYSTEM</div>
+<h1>Home <span>Operations</span></h1>
+
+<div class="card">
+<div class="row">
+<div class="eyebrow">JOUW VOORTGANG</div>
+<strong class="green" id="level"></strong>
+</div>
+<div class="xp"><span id="xp"></span> XP</div>
+<div class="track"><div class="bar" id="bar"></div></div>
+<small id="progress"></small>
+</div>
+
+<h2>Jouw focus</h2>
+<div class="card" id="active"></div>
+
+<h2>Opdrachten</h2>
+<div class="filters" id="filters"></div>
+<div id="tasks"></div>
+
+<h2>Statistieken</h2>
+<div class="stats">
+<div class="card"><strong id="completed">0</strong><small>Voltooid</small></div>
+<div class="card"><strong id="today">0</strong><small>Vandaag</small></div>
+<div class="card"><strong id="time">0m</strong><small>Bestede tijd</small></div>
+</div>
+
+<h2>Geschiedenis</h2>
+<div class="card" id="history"></div>
+<footer>HOME OPERATIONS • EVERY TASK COUNTS</footer>
+</main>
+
+<script>
+const tasks=[
+["k1","Aanrecht opruimen","Keuken",10,20],
+["k2","Vaatwasser inruimen","Keuken",5,15],
+["k3","Keuken schoonmaken","Keuken",20,35],
+["k4","Koelkast opruimen","Keuken",15,25],
+["w1","Woonkamer opruimen","Woonkamer",15,25],
+["w2","Stofzuigen","Woonkamer",15,25],
+["w3","Stof afnemen","Woonkamer",10,20],
+["w4","Dweilen","Woonkamer",15,25],
+["b1","Toilet schoonmaken","Badkamer",10,20],
+["b2","Badkamer schoonmaken","Badkamer",20,35],
+["s1","Bed opmaken","Slaapkamer",3,10],
+["s2","Beddengoed verschonen","Slaapkamer",10,20],
+["s3","Kleding opruimen","Slaapkamer",15,25],
+["h1","Hal opruimen","Hal",10,20],
+["h2","Hal stofzuigen","Hal",5,15],
+["o1","Berging opruimen","Berging",20,35],
+["a1","Was draaien","Algemeen",5,15],
+["a2","Was opvouwen","Algemeen",15,25],
+["a3","Prullenbakken legen","Algemeen",5,10]
+].map(([id,name,cat,min,xp])=>({id,name,cat,min,xp}));
+
+const key="homeOperationsV1";
+let state;
+try{
+state=JSON.parse(localStorage.getItem(key))||{active:null,history:[]};
+}catch{
+state={active:null,history:[]};
+}
+
+let filter="Alles";
+const $=id=>document.getElementById(id);
+function save(){
+localStorage.setItem(key,JSON.stringify(state));
+}
+function elapsed(){
+return state.active?Math.max(0,Math.floor((Date.now()-state.active.start)/1000)):0;
+}
+function format(s){
+return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+function start(id){
+if(state.active)return;
+state.active={id,start:Date.now()};
+save();render();
+}
+function finish(){
+if(!state.active)return;
+const t=tasks.find(t=>t.id===state.active.id);
+state.history.push({
+id:t.id,
+name:t.name,
+xp:t.xp,
+seconds:elapsed(),
+date:Date.now()
+});
+state.active=null;
+save();render();
+}
+function cancel(){
+if(!confirm("Taak stoppen zonder XP?"))return;
+state.active=null;
+save();render();
+}
+function undo(i){
+if(!confirm("Deze taak verwijderen en XP terugdraaien?"))return;
+state.history.splice(i,1);
+save();render();
+}
+function select(cat){
+filter=cat;
+render();
+}
+function render(){
+const xp=state.history.reduce((a,t)=>a+t.xp,0);
+const level=Math.floor(xp/100)+1;
+$("xp").textContent=xp;
+$("level").textContent="LEVEL "+level;
+$("bar").style.width=(xp%100)+"%";
+$("progress").textContent=(xp%100)+" / 100 XP tot volgend level";
+
+if(state.active){
+const t=tasks.find(t=>t.id===state.active.id);
+$("active").innerHTML=`
+<div class="eyebrow green">TIMER LOOPT</div>
+<h3>${t.name}</h3>
+<div class="timer" id="timer">${format(elapsed())}</div>
+<p class="muted">Richttijd: ${t.min} minuten</p>
+<div class="row">
+<button onclick="finish()">✓ Afronden</button>
+<button class="secondary" onclick="cancel()">Annuleren</button>
+</div>`;
+}else{
+$("active").innerHTML="<strong>Geen actieve taak</strong><p class='muted'>Kies één opdracht om te starten.</p>";
+}
+
+const cats=["Alles",...new Set(tasks.map(t=>t.cat))];
+$("filters").innerHTML=cats.map(c=>`
+<button class="${filter===c?"selected":""}" onclick="select('${c}')">${c}</button>`).join("");
+
+$("tasks").innerHTML=tasks.filter(t=>filter==="Alles"||t.cat===filter).map(t=>{
+const records=state.history.filter(h=>h.id===t.id);
+const best=records.length?Math.min(...records.map(h=>h.seconds)):null;
+return `<div class="task row">
+<div>
+<strong>${t.name}</strong><br>
+<small>${t.cat} · ${t.min} min · <span class="green">+${t.xp} XP</span></small>
+${best!==null?`<br><small>Record: ${format(best)}</small>`:""}
+</div>
+<button onclick="start('${t.id}')" ${state.active?"disabled":""}>START</button>
+</div>`;
+}).join("");
+
+$("completed").textContent=state.history.length;
+$("today").textContent=state.history.filter(h=>new Date(h.date).toDateString()===new Date().toDateString()).length;
+const seconds=state.history.reduce((a,h)=>a+h.seconds,0);
+$("time").textContent=seconds>=3600?(seconds/3600).toFixed(1)+"u":Math.round(seconds/60)+"m";
+
+$("history").innerHTML=state.history.length?state.history.map((h,i)=>({h,i})).reverse().map(({h,i})=>`
+<div class="history row">
+<div>
+<strong>${h.name}</strong><br>
+<small>${new Date(h.date).toLocaleDateString("nl-NL")} · ${format(h.seconds)}</small>
+</div>
+<div>
+<strong class="green">+${h.xp} XP</strong><br>
+<small onclick="undo(${i})" style="cursor:pointer;text-decoration:underline">Ongedaan maken</small>
+</div>
+</div>`).join(""):"<small>Nog geen afgeronde opdrachten.</small>";
+}
+setInterval(()=>{
+if($("timer"))$("timer").textContent=format(elapsed());
+},1000);
+render();
+</script>
+</body>
+</html>
